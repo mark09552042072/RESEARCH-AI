@@ -64,6 +64,20 @@ class EvidenceGateTests(unittest.TestCase):
                 "evidence": [],
             }, self.sources)
 
+    def test_chat_answer_requires_a_verified_quote(self):
+        result = backup.verify_chat({
+            "intent": "answer",
+            "answer": "The treatment works.",
+            "evidence": [{
+                "source_id": "S1",
+                "quote": "The treatment works",
+                "relation": "supports",
+            }],
+        }, self.sources)
+
+        self.assertIn("couldn't verify", result["answer"])
+        self.assertEqual(result["evidence"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

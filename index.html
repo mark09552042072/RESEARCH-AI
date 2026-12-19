@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101523">
-  <title>Research AI — Quote-Only Claim Check</title>
+  <title>Research AI — Source-Grounded Assistant</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
@@ -12,28 +12,47 @@
   <main>
     <header>
       <p class="eyebrow">RESEARCH AI</p>
-      <h1>Quote-Only Claim Check</h1>
-      <p class="intro">Compare a claim with scholarly abstracts from OpenAlex, arXiv, and Crossref. Every displayed quote is checked against the exact abstract text received by the app.</p>
+      <h1>Ask. Explore. Understand.</h1>
+      <p class="intro">Ask a question and get an answer with checked quotations, or provide paper text and request a summary, citation, or specific details.</p>
     </header>
 
     <aside class="notice">
-      This is a research aid, not a definitive truth detector or breaking-news checker. Claims and retrieved abstracts are sent to Google and Groq; if configured, results are also sent to Cloudflare for formatting. Don’t submit personal or confidential information.
+      Answers are AI-generated and may still be incomplete. Every displayed quotation is checked word-for-word against the source text. Claims and paper text are sent to Google and Groq; if configured, results are also sent to Cloudflare. Don’t submit personal or confidential information.
     </aside>
 
-    <form id="claim-form" class="panel">
-      <label for="claim">Claim to check</label>
-      <textarea id="claim" name="claim" maxlength="1000" required placeholder="Enter a researchable claim…"></textarea>
+    <section id="chat" class="chat" aria-live="polite">
+      <article class="message assistant">
+        <p>Hi! Ask me a research question, or add paper text and tell me what you need—such as a summary, citation, or key findings. I’ll show the source quotations I could verify.</p>
+      </article>
+    </section>
+
+    <form id="chat-form" class="composer">
+      <label for="prompt">Your message</label>
+      <textarea id="prompt" name="prompt" maxlength="2000" required placeholder="Ask a question or say what you want from the paper…"></textarea>
+
+      <details class="paper-panel">
+        <summary>Add paper text (optional)</summary>
+        <p class="muted">Paste text or load a .txt/.md file. PDF text extraction is not supported yet. Add details if you want a fuller citation.</p>
+        <label for="paper-file">Load a text file</label>
+        <input id="paper-file" type="file" accept=".txt,.md,text/plain,text/markdown">
+        <label for="paper-text">Paper text</label>
+        <textarea id="paper-text" maxlength="55000" placeholder="Paste the paper or relevant excerpt here…"></textarea>
+        <div class="metadata">
+          <label>Title <input id="source-title" maxlength="500" placeholder="Paper title"></label>
+          <label>Authors <input id="source-authors" maxlength="500" placeholder="Author names"></label>
+          <label>Year <input id="source-year" inputmode="numeric" maxlength="4" placeholder="2026"></label>
+          <label>DOI <input id="source-doi" maxlength="150" placeholder="10.xxxx/example"></label>
+        </div>
+      </details>
+
       <div class="form-footer">
-        <span id="char-count">0 / 1000</span>
-        <button id="submit" type="submit">Search scholarly evidence</button>
+        <span id="char-count">0 / 2000</span>
+        <button id="submit" type="submit">Send message</button>
       </div>
       <p id="status" role="status" aria-live="polite"></p>
     </form>
 
-    <section id="results" aria-live="polite"></section>
-    <footer>
-      Always open the linked papers and evaluate their methods, context, and limitations yourself.
-    </footer>
+    <footer>Open the linked sources and consider their context and limitations. This assistant is a research aid, not a definitive truth detector.</footer>
   </main>
 </body>
 </html>

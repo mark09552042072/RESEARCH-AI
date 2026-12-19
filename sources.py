@@ -58,20 +58,27 @@ def _abstract_from_index(index):
     return " ".join(positions.get(i, "") for i in range(highest + 1)).strip()
 
 
-def _citation(title, year, venue, doi):
-    citation = title.strip() or "Untitled work"
+def _citation(title, year, venue, doi, authors=""):
+    citation = authors.strip() or title.strip() or "Untitled work"
     if year:
         citation += f" ({year})"
+    elif authors:
+        citation += " (n.d.)"
+    if authors:
+        citation += f". {title.strip() or 'Untitled work'}"
     if venue:
         citation += f". {venue}"
     if doi:
         citation += f". https://doi.org/{doi}"
+    elif citation and not citation.endswith("."):
+        citation += "."
     return citation
 
 
-def _paper(source, title, abstract, url, year="", venue="", doi=""):
+def _paper(source, title, abstract, url, year="", venue="", doi="", authors=""):
     abstract = " ".join((abstract or "").split())[:MAX_ABSTRACT_CHARS]
     title = " ".join((title or "Untitled work").split())[:500]
+    authors = " ".join((authors or "").split())[:1000]
     doi = (doi or "").strip().removeprefix("https://doi.org/").removeprefix("http://doi.org/")
     if not url and doi:
         url = "https://doi.org/" + doi
@@ -81,13 +88,33 @@ def _paper(source, title, abstract, url, year="", venue="", doi=""):
         "text": abstract,
         "url": url or "",
         "doi": doi,
-        "citation": _citation(title, year, venue, doi),
+        "authors": authors,
+        "citation": _citation(title, year, venue, doi, authors),
+    }
+
+
+def paper_from_user_text(text, title="", authors="", year="", doi=""):
+    """Create server-owned citation metadata around text supplied by the user."""
+    doi = (doi or "").strip().removeprefix("https://doi.org/").removeprefix("http://doi.org/")
+    title = " ".join((title or "User-provided paper").split())[:500]
+    authors = " ".join((authors or "").split())[:500]
+    year = str(year).strip()[:4] if year else ""
+    citation = _citation(title, year, "", doi, authors)
+    return {
+        "id": "S1",
+        "source": "Provided text",
+        "title": title,
+        "text": " ".join(text.split())[:55_000],
+        "url": "https://doi.org/" + doi if doi else "",
+        "doi": doi,
+        "authors": authors,
+        "citation": citation or title,
     }
 
 
 def search_openalex(query):
     params = {"search": query[:500], "per-page": str(MAX_PER_SOURCE)}
-    params["select"] = "id,doi,display_name,publication_year,abstract_inverted_index,primary_location"
+    params["select"] = "id,doi,display_name,publication_year,abstract_inverted_index,primary_location,authorships"
     api_key = os.environ.get("OPENALEX_API_KEY", "").strip()
     if api_key:
         params["api_key"] = api_key
@@ -101,10 +128,16 @@ def search_openalex(query):
         location = record.get("primary_location") or {}
         landing = location.get("landing_page_url") or record.get("doi") or record.get("id") or ""
         venue = ((location.get("source") or {}).get("display_name")) or ""
+        author_names = [
+            (authorship.get("author") or {}).get("display_name", "")
+            for authorship in record.get("authorships", [])
+            if (authorship.get("author") or {}).get("display_name")
+        ][:20]
+        authors = ", ".join(author_names)
         output.append(_paper(
             "OpenAlex", record.get("display_name", ""),
             _abstract_from_index(record.get("abstract_inverted_index")),
-            landing, record.get("publication_year") or "", venue, record.get("doi") or "",
+            landing, record.get("publication_year") or "", venue, record.get("doi") or "", authors,
         ))
     return output
 
@@ -130,7 +163,13 @@ def search_arxiv(query):
                      if node.get("rel") == "alternate"), "")
         published = entry.findtext("atom:published", default="", namespaces=ns)
         year = published[:4]
-        output.append(_paper("arXiv", title, abstract, link, year))
+        author_names = [
+            " ".join((author.text or "").split())
+            for author in entry.findall("atom:author/atom:name", ns)
+            if author.text
+        ][:20]
+        authors = ", ".join(author_names)
+        output.append(_paper("arXiv", title, abstract, link, year, authors=authors))
     return output
 
 
@@ -150,7 +189,12 @@ def search_crossref(query):
         year_parts = (record.get("published-print") or record.get("published-online") or {}).get("date-parts", [[]])
         year = year_parts[0][0] if year_parts and year_parts[0] else ""
         venue = (record.get("container-title") or [""])[0]
-        output.append(_paper("Crossref", title, abstract, link, year, venue, doi))
+        author_names = [
+            " ".join(filter(None, (person.get("family", ""), person.get("given", ""))))
+            for person in record.get("author", [])
+        ][:20]
+        authors = ", ".join(author_names)
+        output.append(_paper("Crossref", title, abstract, link, year, venue, doi, authors))
     return output
 
 

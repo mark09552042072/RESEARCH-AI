@@ -71,6 +71,29 @@ class ProviderPipelineTests(unittest.TestCase):
         self.assertNotIn("Cloudflare Workers AI formatting", result["providers"])
         self.assertTrue(any("Cloudflare" in item for item in result["warnings"]))
 
+    @patch.dict(os.environ, {"GEMINI_API_KEY": "test", "GROQ_API_KEY": "test"}, clear=True)
+    @patch("providers._gemini")
+    @patch("providers._groq")
+    def test_chat_returns_requested_summary_with_verified_quote(self, groq, gemini):
+        groq.return_value = {"evidence": []}
+        gemini.return_value = {
+            "intent": "summary",
+            "answer": "The treatment reduced symptoms.",
+            "evidence": [{
+                "source_id": "S1",
+                "quote": "The treatment reduced symptoms",
+                "relation": "supports",
+            }],
+        }
+        stages = []
+
+        result = providers.chat("Summarize this paper", self.papers, progress=stages.append)
+
+        self.assertEqual(result["intent"], "summary")
+        self.assertEqual(result["answer"], "The treatment reduced symptoms.")
+        self.assertEqual(result["evidence"][0]["quote"], "The treatment reduced symptoms")
+        self.assertTrue(any("Checking quotations" in stage for stage in stages))
+
 
 if __name__ == "__main__":
     unittest.main()

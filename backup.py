@@ -2,6 +2,7 @@
 
 ALLOWED_VERDICTS = {"SUPPORTED", "REFUTED", "MIXED", "INSUFFICIENT_EVIDENCE"}
 ALLOWED_RELATIONS = {"supports", "contradicts", "context"}
+ALLOWED_INTENTS = {"answer", "summary", "citation", "extract", "other"}
 
 
 def verify_evidence(result, sources):
@@ -85,3 +86,31 @@ def verify_final_stage(original, proposed, sources):
     if set(proposed_rows) != rows or len(proposed_rows) != len(rows):
         raise ValueError("The final provider removed or duplicated evidence.")
     return verify_evidence(proposed, sources)
+
+
+def verify_chat(result, sources):
+    """Keep chat text bounded and attach only source-verified quotations."""
+    if not isinstance(result, dict):
+        raise ValueError("The provider response was not a JSON object.")
+    intent = str(result.get("intent") or "other").strip().lower()
+    if intent not in ALLOWED_INTENTS:
+        intent = "other"
+    answer = result.get("answer", "")
+    if not isinstance(answer, str) or len(answer) > 5000:
+        raise ValueError("The provider returned an invalid answer.")
+
+    evidence_result = verify_evidence({
+        "verdict": "INSUFFICIENT_EVIDENCE",
+        "evidence": result.get("evidence", []),
+    }, sources)
+    evidence = evidence_result["evidence"]
+    warnings = evidence_result["warnings"]
+    if not evidence and intent != "citation":
+        answer = "I couldn't verify a relevant quotation in the available source text, so I can't give a source-grounded answer."
+        warnings.append("No exact supporting quotation could be verified.")
+    return {
+        "intent": intent,
+        "answer": answer.strip(),
+        "evidence": evidence,
+        "warnings": list(dict.fromkeys(warnings)),
+    }
