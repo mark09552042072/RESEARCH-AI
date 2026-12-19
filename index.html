@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101523">
+  <title>Research AI — Quote-Only Claim Check</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">RESEARCH AI</p>
+      <h1>Quote-Only Claim Check</h1>
+      <p class="intro">Compare a claim with scholarly abstracts from OpenAlex, arXiv, and Crossref. Every displayed quote is checked against the exact abstract text received by the app.</p>
+    </header>
+
+    <aside class="notice">
+      This is a research aid, not a definitive truth detector or breaking-news checker. Claims and retrieved abstracts are sent to Google and Groq; if configured, results are also sent to Cloudflare for formatting. Don’t submit personal or confidential information.
+    </aside>
+
+    <form id="claim-form" class="panel">
+      <label for="claim">Claim to check</label>
+      <textarea id="claim" name="claim" maxlength="1000" required placeholder="Enter a researchable claim…"></textarea>
+      <div class="form-footer">
+        <span id="char-count">0 / 1000</span>
+        <button id="submit" type="submit">Search scholarly evidence</button>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </form>
+
+    <section id="results" aria-live="polite"></section>
+    <footer>
+      Always open the linked papers and evaluate their methods, context, and limitations yourself.
+    </footer>
+  </main>
+</body>
+</html>
