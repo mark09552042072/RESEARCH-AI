@@ -3,56 +3,97 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101523">
+  <meta name="theme-color" content="#0d1117">
   <title>Research AI — Source-Grounded Assistant</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <main>
-    <header>
-      <p class="eyebrow">RESEARCH AI</p>
-      <h1>Ask. Explore. Understand.</h1>
-      <p class="intro">Ask a question and get an answer with checked quotations, or provide paper text and request a summary, citation, or specific details.</p>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Research AI home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none"><path d="M7 25V9.5L16 5l9 4.5V25l-9 4-9-4Z" stroke="currentColor" stroke-width="2"/><path d="m11 17 3.2 3.2L21 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span>Research AI</span>
+      </a>
+      <div class="session-heading">
+        <span class="session-title">Research assistant</span>
+        <span class="session-subtitle">Source-grounded chat</span>
+      </div>
+      <button id="new-chat" class="new-chat" type="button" aria-label="Start a new chat" title="New chat">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>New chat</span>
+      </button>
     </header>
 
-    <aside class="notice">
-      Answers are AI-generated and may still be incomplete. Every displayed quotation is checked word-for-word against the source text. Claims and paper text are sent to Google and Groq; if configured, results are also sent to Cloudflare. Don’t submit personal or confidential information.
-    </aside>
-
-    <section id="chat" class="chat" aria-live="polite">
-      <article class="message assistant">
-        <p>Hi! Ask me a research question, or add paper text and tell me what you need—such as a summary, citation, or key findings. I’ll show the source quotations I could verify.</p>
-      </article>
-    </section>
-
-    <form id="chat-form" class="composer">
-      <label for="prompt">Your message</label>
-      <textarea id="prompt" name="prompt" maxlength="2000" required placeholder="Ask a question or say what you want from the paper…"></textarea>
-
-      <details class="paper-panel">
-        <summary>Add paper text (optional)</summary>
-        <p class="muted">Paste text or load a .txt/.md file. PDF text extraction is not supported yet. Add details if you want a fuller citation.</p>
-        <label for="paper-file">Load a text file</label>
-        <input id="paper-file" type="file" accept=".txt,.md,text/plain,text/markdown">
-        <label for="paper-text">Paper text</label>
-        <textarea id="paper-text" maxlength="55000" placeholder="Paste the paper or relevant excerpt here…"></textarea>
-        <div class="metadata">
-          <label>Title <input id="source-title" maxlength="500" placeholder="Paper title"></label>
-          <label>Authors <input id="source-authors" maxlength="500" placeholder="Author names"></label>
-          <label>Year <input id="source-year" inputmode="numeric" maxlength="4" placeholder="2026"></label>
-          <label>DOI <input id="source-doi" maxlength="150" placeholder="10.xxxx/example"></label>
+    <main class="session">
+      <section id="chat" class="chat" aria-live="polite">
+        <div id="welcome" class="welcome">
+          <span class="welcome-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none"><path d="M8 31V12l12-6 12 6v19l-12 5-12-5Z" stroke="currentColor" stroke-width="1.8"/><path d="m14 21 4 4 8-9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <p class="eyebrow">YOUR RESEARCH PARTNER</p>
+          <h1>What are we exploring?</h1>
+          <p>Ask a question and get a source-backed answer, or share a paper and ask for a summary, citation, or key details.</p>
+          <div class="suggestions" aria-label="Example prompts">
+            <button type="button" class="suggestion" data-prompt="What are the main findings about sleep and memory?">Explore a research question</button>
+            <button type="button" class="suggestion" data-prompt="Summarize this paper and show the key quotations.">Summarize a paper</button>
+            <button type="button" class="suggestion" data-prompt="Give me the citation for this paper.">Find a citation</button>
+          </div>
         </div>
-      </details>
+      </section>
 
-      <div class="form-footer">
-        <span id="char-count">0 / 2000</span>
-        <button id="submit" type="submit">Send message</button>
-      </div>
-      <p id="status" role="status" aria-live="polite"></p>
-    </form>
+      <section id="activity" class="activity" aria-live="polite" hidden>
+        <div id="stage-list" class="stage-list"></div>
+      </section>
 
-    <footer>Open the linked sources and consider their context and limitations. This assistant is a research aid, not a definitive truth detector.</footer>
-  </main>
+      <footer class="session-footer">
+        <details class="privacy-note">
+          <summary>About sources and privacy</summary>
+          <p>Answers can be incomplete. Quotes shown in a response are checked word-for-word against the source text. Your request and relevant source text are sent to Google and Groq; if configured, results are also sent to Cloudflare. Don’t include personal or confidential information.</p>
+        </details>
+        <span id="provider-status">Checking AI setup…</span>
+        <span>Research AI can make mistakes. Check the original sources.</span>
+      </footer>
+    </main>
+
+    <div class="composer-dock">
+      <form id="chat-form" class="composer">
+        <label class="sr-only" for="prompt">Your message</label>
+        <details id="paper-panel" class="paper-panel">
+          <summary aria-label="Add paper text or source details" title="Add paper text or source details">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </summary>
+          <div class="paper-popover">
+            <div class="paper-popover-heading">
+              <strong>Add a source</strong>
+              <span>Paste text or load a .txt/.md file</span>
+            </div>
+            <label for="paper-file" class="file-picker">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0L8 8m4-4 4 4M5 14v5h14v-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Choose a text file</span>
+              <input id="paper-file" type="file" accept=".txt,.md,text/plain,text/markdown">
+            </label>
+            <label for="paper-text">Paper text</label>
+            <textarea id="paper-text" maxlength="55000" rows="5" placeholder="Paste the paper or a relevant excerpt…"></textarea>
+            <div class="metadata">
+              <label>Title <input id="source-title" maxlength="500" placeholder="Paper title"></label>
+              <label>Authors <input id="source-authors" maxlength="500" placeholder="Author names"></label>
+              <label>Year <input id="source-year" inputmode="numeric" maxlength="4" placeholder="2026"></label>
+              <label>DOI <input id="source-doi" maxlength="150" placeholder="10.xxxx/example"></label>
+            </div>
+            <p class="paper-hint">PDF extraction isn’t supported yet. Paste its text here.</p>
+          </div>
+        </details>
+        <textarea id="prompt" name="prompt" maxlength="2000" rows="1" required placeholder="Ask anything about your research…"></textarea>
+        <span class="composer-count" id="char-count">0 / 2000</span>
+        <button id="submit" class="send-button" type="submit" aria-label="Send message" title="Send message">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 14-7-4.5 14-3-5-6.5-2Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="m11.5 14 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </form>
+      <p class="composer-caption">Answers use scholarly sources and verified quotations where available.</p>
+    </div>
+  </div>
 </body>
 </html>
