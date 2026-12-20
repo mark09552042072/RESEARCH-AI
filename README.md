@@ -1,47 +1,57 @@
-# Research AI
+# Dayboard
 
-A standalone, mobile-friendly, source-grounded research chatbot. Ask a question to search OpenAlex, arXiv, and Crossref, or provide paper text and request a summary, citation, or specific details. Google Gemini composes the response, Groq selects candidate quotations and provides fallback generation, and an optional Cloudflare Workers AI stage is configured for the original claim-check flow.
+Dayboard is a mobile-first student day planner with an AI-free Article Finder. It brings assignments, study sessions, exams, a weekly class timetable, and scholarly-source discovery into one calm workspace.
 
-The app does not import or depend on Sturch. It independently calls the three scholarly APIs and uses the same provider APIs for the AI pipeline.
+**Dayboard finds and organizes sources; students read them and write their own work.** It does not generate answers, summaries, or citations from an AI model. Citation text is assembled only from metadata returned by the source, with missing details clearly flagged.
 
 ## Run locally
 
-Requires Python 3.10+ and has no third-party Python dependencies.
+Requires Python 3.10+ and a modern browser. The server and app use only Python and browser APIs; no package installation or API key is required.
 
 ```bash
-cp .env.example .env
-```
-
-Set `GEMINI_API_KEY` and `GROQ_API_KEY` in your shell environment before starting the server. Do not commit keys or place them in frontend code.
-
-```bash
-export GEMINI_API_KEY="your-key"
-export GROQ_API_KEY="your-key"
 python app.py
 ```
 
-Open `http://localhost:8000`. The app reads `PORT` automatically, which is useful when deploying to Render. `OPENALEX_API_KEY` and `APP_CONTACT_EMAIL` are optional. Cloudflare’s `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are optional.
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The server binds to localhost by default. `PORT` can change the port; `HOST` can change the bind address. Only expose the server on a trusted network.
 
-## Deploy on Render
+Optional server environment variables:
 
-Create a **Web Service** from this repository, select **Python**, set the build command to `python -m py_compile app.py sources.py providers.py backup.py`, and the start command to `python app.py`. In the service’s Environment settings add the required Gemini and Groq keys, plus optional Cloudflare credentials. Keep all keys server-side.
+- `APP_CONTACT_EMAIL` — contact address sent in the API User-Agent and Crossref `mailto` parameter. This helps identify requests and use Crossref’s polite pool.
+- `OPENALEX_API_KEY` — optional server-side OpenAlex key. Never put API keys in browser code or commit them.
 
-## Chat workflow
+The server reads environment variables from its process; it does not load `.env` files.
 
-1. Without supplied text, the backend searches OpenAlex, arXiv, and Crossref in parallel. With supplied text, it uses that text as the source.
-2. The browser displays live pipeline stages such as searching, extracting text, selecting quotes, preparing an answer, and verifying quotations.
-3. Groq selects candidate quotations. Gemini determines whether the user wants an answer, summary, extraction, or citation, and composes the requested response. Groq can be used if Gemini fails.
-4. `backup.py` accepts displayed quotations only when they are exact substrings of the source text sent to the models. If no quotation can be verified, the assistant does not present the generated prose as a grounded answer.
-5. References are assembled from source metadata. For user-provided papers, add title, author, year, and DOI when available; the app does not invent missing bibliographic details.
+## Features
 
-The paper input accepts pasted text and `.txt`/`.md` files. PDF text extraction is not supported yet; copy the relevant text into the paper field.
+- Today dashboard with upcoming assignments, class schedule, and completed-today count.
+- Add, edit, complete, and delete assignments, study sessions, and exams.
+- Weekly timetable for classes and study blocks.
+- Search OpenAlex, Crossref, and arXiv by keywords, with publication-year and source filters.
+- Article records show available title, authors, year, type, abstract/excerpt, DOI, and a link to the original record.
+- Copy citations assembled from returned metadata; incomplete citations list the missing details rather than inventing them.
+- Save an article to an assignment or keep it in the reading list.
+- Responsive layout, keyboard focus styles, and reduced-motion support.
 
-The system does not prove that a paper is correct or that an answer is objectively true. Abstracts can be incomplete, biased, outdated, or unrelated to the precise question. Generated explanations may still misinterpret a source; users should read the verified quotations in context and open the original papers.
+## Data and privacy
 
-When checking a claim, the claim and retrieved abstracts are sent to the configured AI providers. Review source API terms, provider terms, and privacy policies before public deployment. Do not submit personal or confidential information.
+Assignments, notes, timetable entries, and saved articles are stored in this browser’s local storage; they are not sent to Dayboard’s server. Clearing browser storage or site data can erase them. Use a device you trust and avoid entering sensitive personal information.
 
-## Tests
+Article searches are sent from the server to the source API or APIs selected in the form. Search terms are therefore shared with those services. The server does not retain planner data or search history. It applies a small per-client search limit; arXiv search responses are cached in server memory for up to 24 hours to follow its API guidance.
+
+## Source APIs and caveats
+
+- [OpenAlex API documentation](https://openalex.org/rest-api) and [authentication/rate limits](https://help.openalex.org/api/authentication/). Keyless requests have a shared network budget; an optional key belongs in the server environment. OpenAlex recommends attribution when using its data.
+- [Crossref REST API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/) and [metadata license information](https://www.crossref.org/documentation/retrieve-metadata/rest-api/rest-api-metadata-license-information/). Dayboard identifies requests and optionally supplies `APP_CONTACT_EMAIL`. Some abstracts may be subject to copyright even where bibliographic metadata is reusable.
+- [arXiv API User’s Manual](https://info.arxiv.org/help/api/user-manual.html) and [API Terms of Use](https://info.arxiv.org/help/api/tou.html). The API has strict request-rate limits; Dayboard serializes arXiv requests and caches results. Original records remain the authoritative source.
+
+These catalogs may return incomplete, inaccurate, duplicated, or irrelevant metadata. Abstract availability varies, and a missing abstract is not generated. Filters are limited to what each source supports. Dayboard is a discovery and organization tool, not a guarantee of peer review, quality, availability, or correctness. Verify every source and citation at its original record, and follow the source’s current terms and the copyright/license terms for article content.
+
+## Tests and checks
 
 ```bash
 python -m unittest discover -s tests -v
+node --test tests/test_planner.js
+python -m py_compile app.py sources.py
 ```
+
+All API tests use mocks; tests do not make real catalog requests.

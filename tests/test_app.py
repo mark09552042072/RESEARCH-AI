@@ -1,63 +1,42 @@
-import os
 import unittest
 from unittest.mock import patch
 
 import app
 
 
-class ApiResponseTests(unittest.TestCase):
-    @patch.dict(os.environ, {}, clear=True)
-    def test_status_reports_configuration_without_exposing_credentials(self):
-        status, body = app.api_response("/api/status")
+class SearchApiTests(unittest.TestCase):
+    def test_rejects_empty_or_oversized_queries(self):
+        for query in (" ", "x" * 301):
+            status, body = app.api_response("/api/search", {"query": query})
+            self.assertEqual(status, 400)
+            self.assertIn("error", body)
+
+    def test_rejects_invalid_filters(self):
+        invalid = [
+            {"query": "climate", "year": "20x4"},
+            {"query": "climate", "source": "Unknown"},
+        ]
+        for body in invalid:
+            status, result = app.api_response("/api/search", body)
+            self.assertEqual(status, 400)
+            self.assertIn("error", result)
+
+    @patch("app.sources.search_all", return_value=([{"title": "A real record"}], []))
+    def test_passes_supported_filters_to_catalog_search(self, search_all):
+        status, result = app.api_response(
+            "/api/search",
+            {"query": "urban gardens", "year": "2024", "source": "Crossref"},
+            client_ip="test-search",
+        )
 
         self.assertEqual(status, 200)
-        self.assertEqual(body, {
-            "ready": False,
-            "groq_configured": False,
-            "gemini_configured": False,
-            "cloudflare_configured": False,
-        })
+        self.assertEqual(result["papers"], [{"title": "A real record"}])
+        search_all.assert_called_once_with("urban gardens", year="2024", source="Crossref")
 
-    def test_invalid_claim_is_rejected(self):
-        status, body = app.api_response("/api/check", {"claim": " "})
-
-        self.assertEqual(status, 400)
-        self.assertIn("error", body)
-
-    def test_chat_rejects_empty_prompt(self):
-        status, body = app.api_response("/api/chat", {"prompt": " "})
-
-        self.assertEqual(status, 400)
-        self.assertIn("error", body)
-
-    @patch("app.providers.chat", return_value={"intent": "summary", "answer": "A grounded summary.", "evidence": [], "warnings": [], "providers": [], "references": []})
-    @patch("app.providers.status", return_value={"ready": True})
-    @patch("app.sources.paper_from_user_text")
-    def test_chat_uses_supplied_paper_and_reports_progress(self, paper_from_text, _status, chat):
-        paper_from_text.return_value = {"id": "S1", "text": "Source text"}
-        stages = []
-
-        status, result = app.api_chat({
-            "prompt": "Summarize this paper",
-            "paper_text": "Paper content",
-            "source_title": "A study",
-            "conversation": [{"role": "user", "content": "Earlier question"}],
-        }, client_ip="test-chat", progress=stages.append)
-
-        self.assertEqual(status, 200)
-        self.assertEqual(result["intent"], "summary")
-        paper_from_text.assert_called_once()
-        chat.assert_called_once()
-        self.assertTrue(any("Extracting text" in stage for stage in stages))
-
-    def test_chat_rejects_oversized_paper(self):
-        status, body = app.api_response("/api/chat", {
-            "prompt": "Summarize this",
-            "paper_text": "x" * (app.MAX_PAPER_CHARS + 1),
-        }, client_ip="oversized")
-
-        self.assertEqual(status, 400)
-        self.assertIn("error", body)
+    def test_unknown_api_route_is_not_found(self):
+        status, result = app.api_response("/api/chat", {"query": "no AI"})
+        self.assertEqual(status, 404)
+        self.assertIn("error", result)
 
 
 if __name__ == "__main__":

@@ -3,97 +3,166 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0d1117">
-  <title>Research AI — Source-Grounded Assistant</title>
+  <meta name="theme-color" content="#f6f7f2">
+  <meta name="description" content="A calm, local-first student planner and scholarly article finder.">
+  <title>Dayboard — Make room for what matters</title>
   <link rel="stylesheet" href="/styles.css">
+  <script src="/planner.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell">
+  <div class="page-shell">
     <header class="topbar">
-      <a class="brand" href="/" aria-label="Research AI home">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" fill="none"><path d="M7 25V9.5L16 5l9 4.5V25l-9 4-9-4Z" stroke="currentColor" stroke-width="2"/><path d="m11 17 3.2 3.2L21 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </span>
-        <span>Research AI</span>
+      <a class="brand" href="/" aria-label="Dayboard home">
+        <span class="brand-icon" aria-hidden="true">d.</span>
+        <span>dayboard</span>
       </a>
-      <div class="session-heading">
-        <span class="session-title">Research assistant</span>
-        <span class="session-subtitle">Source-grounded chat</span>
-      </div>
-      <button id="new-chat" class="new-chat" type="button" aria-label="Start a new chat" title="New chat">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <span>New chat</span>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-link is-active" type="button" data-view="today" aria-current="page">Today</button>
+        <button class="nav-link" type="button" data-view="articles">Article finder</button>
+      </nav>
+      <button id="add-assignment" class="button button-dark top-add" type="button">
+        <span aria-hidden="true">＋</span> <span class="top-add-label">Add assignment</span>
       </button>
     </header>
 
-    <main class="session">
-      <section id="chat" class="chat" aria-live="polite">
-        <div id="welcome" class="welcome">
-          <span class="welcome-mark" aria-hidden="true">
-            <svg viewBox="0 0 40 40" fill="none"><path d="M8 31V12l12-6 12 6v19l-12 5-12-5Z" stroke="currentColor" stroke-width="1.8"/><path d="m14 21 4 4 8-9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-          <p class="eyebrow">YOUR RESEARCH PARTNER</p>
-          <h1>What are we exploring?</h1>
-          <p>Ask a question and get a source-backed answer, or share a paper and ask for a summary, citation, or key details.</p>
-          <div class="suggestions" aria-label="Example prompts">
-            <button type="button" class="suggestion" data-prompt="What are the main findings about sleep and memory?">Explore a research question</button>
-            <button type="button" class="suggestion" data-prompt="Summarize this paper and show the key quotations.">Summarize a paper</button>
-            <button type="button" class="suggestion" data-prompt="Give me the citation for this paper.">Find a citation</button>
+    <main>
+      <section id="today-view" class="view">
+        <div class="welcome-row">
+          <div>
+            <p class="eyebrow" id="today-date"></p>
+            <h1>Make room for <em>what matters.</em></h1>
+            <p class="lead">A little structure goes a long way. Let’s make today feel doable.</p>
           </div>
+          <div class="week-note"><span class="week-spark" aria-hidden="true">✳</span><span id="week-note">One step at a time.</span></div>
+        </div>
+
+        <section class="summary-grid" aria-label="Your study overview">
+          <article class="summary-card summary-deadline">
+            <span class="summary-label">NEXT UP</span>
+            <span id="next-deadline" class="summary-value">Nothing due yet</span>
+            <span id="deadline-detail" class="summary-detail">Add an assignment to get started</span>
+            <span class="summary-symbol" aria-hidden="true">↗</span>
+          </article>
+          <article class="summary-card summary-countdown">
+            <span class="summary-label">ON THE HORIZON</span>
+            <span id="next-countdown" class="summary-value">Your pace, your plan</span>
+            <span id="countdown-detail" class="summary-detail">Study and exam dates show up here</span>
+            <span class="summary-symbol" aria-hidden="true">◷</span>
+          </article>
+          <article class="summary-card summary-completed">
+            <span class="summary-label">SMALL WINS</span>
+            <span id="completed-count" class="summary-value">0 done today</span>
+            <span class="summary-detail">Progress is progress.</span>
+            <span class="summary-symbol" aria-hidden="true">✓</span>
+          </article>
+        </section>
+
+        <div class="dashboard-grid">
+          <section class="panel assignments-panel" aria-labelledby="assignments-title">
+            <div class="section-heading">
+              <div><p class="eyebrow">KEEP IT MOVING</p><h2 id="assignments-title">Your assignments</h2></div>
+              <button id="add-assignment-inline" class="text-button" type="button">＋ Add new</button>
+            </div>
+            <div id="assignment-list" class="assignment-list"></div>
+          </section>
+
+          <aside class="right-column">
+            <section class="panel schedule-panel" aria-labelledby="schedule-title">
+              <div class="section-heading compact">
+                <div><p class="eyebrow">A GENTLE RHYTHM</p><h2 id="schedule-title">This week</h2></div>
+                <button id="add-class" class="icon-button" type="button" aria-label="Add a class to your timetable" title="Add a class">＋</button>
+              </div>
+              <div id="timetable" class="timetable-wrap"></div>
+              <p class="panel-footnote">Your class schedule stays on this device.</p>
+            </section>
+
+            <section class="note-card">
+              <span class="note-mark" aria-hidden="true">✳</span>
+              <div><strong>Find a real source.</strong><p>Search scholarly catalogs, save what fits your assignment, then read and write in your own words.</p></div>
+              <button id="browse-articles" class="text-button" type="button">Explore articles <span aria-hidden="true">↗</span></button>
+            </section>
+          </aside>
         </div>
       </section>
 
-      <section id="activity" class="activity" aria-live="polite" hidden>
-        <div id="stage-list" class="stage-list"></div>
+      <section id="articles-view" class="view" hidden>
+        <div class="article-intro">
+          <p class="eyebrow">CURIOUS MINDS, REAL SOURCES</p>
+          <h1>Find your next <em>good read.</em></h1>
+          <p class="lead">Search OpenAlex, Crossref and arXiv for articles and research to explore.</p>
+        </div>
+        <div class="boundary-note"><span aria-hidden="true">↗</span><p><strong>Source finder, not an answer machine.</strong> Dayboard finds and organizes scholarly records. Open the source, read it yourself, and write your own work. No AI-generated answers or summaries.</p></div>
+        <form id="search-form" class="search-panel">
+          <label class="sr-only" for="search-query">Search by topic or keywords</label>
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="search-query" type="search" maxlength="300" required placeholder="Try “urban gardens and wellbeing”">
+          <label class="sr-only" for="filter-year">Publication year</label>
+          <input id="filter-year" class="year-filter" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Year">
+          <label class="sr-only" for="filter-source">Source</label>
+          <select id="filter-source">
+            <option value="all">All sources</option>
+            <option value="OpenAlex">OpenAlex</option>
+            <option value="Crossref">Crossref</option>
+            <option value="arXiv">arXiv</option>
+          </select>
+          <button id="search-submit" class="button button-dark search-button" type="submit">Search <span aria-hidden="true">↗</span></button>
+        </form>
+        <div class="results-heading"><h2 id="results-title">Start with a question or topic</h2><span id="results-count"></span></div>
+        <div id="search-status" class="search-status" role="status" aria-live="polite"></div>
+        <div id="article-results" class="article-results"></div>
+        <section id="saved-section" class="saved-section" hidden>
+          <div class="section-heading"><div><p class="eyebrow">YOUR READING LIST</p><h2>Saved for later</h2></div></div>
+          <div id="saved-articles" class="article-results"></div>
+        </section>
       </section>
-
-      <footer class="session-footer">
-        <details class="privacy-note">
-          <summary>About sources and privacy</summary>
-          <p>Answers can be incomplete. Quotes shown in a response are checked word-for-word against the source text. Your request and relevant source text are sent to Google and Groq; if configured, results are also sent to Cloudflare. Don’t include personal or confidential information.</p>
-        </details>
-        <span id="provider-status">Checking AI setup…</span>
-        <span>Research AI can make mistakes. Check the original sources.</span>
-      </footer>
     </main>
 
-    <div class="composer-dock">
-      <form id="chat-form" class="composer">
-        <label class="sr-only" for="prompt">Your message</label>
-        <details id="paper-panel" class="paper-panel">
-          <summary aria-label="Add paper text or source details" title="Add paper text or source details">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          </summary>
-          <div class="paper-popover">
-            <div class="paper-popover-heading">
-              <strong>Add a source</strong>
-              <span>Paste text or load a .txt/.md file</span>
-            </div>
-            <label for="paper-file" class="file-picker">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0L8 8m4-4 4 4M5 14v5h14v-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>Choose a text file</span>
-              <input id="paper-file" type="file" accept=".txt,.md,text/plain,text/markdown">
-            </label>
-            <label for="paper-text">Paper text</label>
-            <textarea id="paper-text" maxlength="55000" rows="5" placeholder="Paste the paper or a relevant excerpt…"></textarea>
-            <div class="metadata">
-              <label>Title <input id="source-title" maxlength="500" placeholder="Paper title"></label>
-              <label>Authors <input id="source-authors" maxlength="500" placeholder="Author names"></label>
-              <label>Year <input id="source-year" inputmode="numeric" maxlength="4" placeholder="2026"></label>
-              <label>DOI <input id="source-doi" maxlength="150" placeholder="10.xxxx/example"></label>
-            </div>
-            <p class="paper-hint">PDF extraction isn’t supported yet. Paste its text here.</p>
-          </div>
-        </details>
-        <textarea id="prompt" name="prompt" maxlength="2000" rows="1" required placeholder="Ask anything about your research…"></textarea>
-        <span class="composer-count" id="char-count">0 / 2000</span>
-        <button id="submit" class="send-button" type="submit" aria-label="Send message" title="Send message">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 14-7-4.5 14-3-5-6.5-2Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="m11.5 14 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-        </button>
-      </form>
-      <p class="composer-caption">Answers use scholarly sources and verified quotations where available.</p>
-    </div>
+    <footer class="footer">
+      <span>Made for students, kept on your device.</span>
+      <details>
+        <summary>Privacy &amp; source notes</summary>
+        <p>Assignments, timetable entries, notes, and saved articles are stored in this browser’s local storage; clearing browser data may erase them. Search terms are sent to OpenAlex, Crossref, and/or arXiv as selected. Their results are linked to the original records. Metadata may be incomplete or contain errors. OpenAlex, Crossref, and arXiv have their own usage terms and rate limits; abstracts may have copyright restrictions. Search is rate-limited, and arXiv results are cached for up to 24 hours to respect its API guidance. No AI inference service is used.</p>
+      </details>
+      <span>Open it. Check it. Write it yourself.</span>
+    </footer>
   </div>
+
+  <dialog id="assignment-dialog" class="form-dialog">
+    <form id="assignment-form">
+      <div class="dialog-heading"><div><p class="eyebrow">MAKE A LITTLE PLAN</p><h2 id="assignment-dialog-title">Add an assignment</h2></div><button class="icon-button close-dialog" type="button" aria-label="Close">×</button></div>
+      <input id="assignment-id" type="hidden">
+      <label for="assignment-title">What are you working on?</label>
+      <input id="assignment-title" name="title" maxlength="160" required placeholder="e.g. Read chapter 4">
+      <div class="form-row">
+        <div><label for="assignment-subject">Subject</label><input id="assignment-subject" name="subject" maxlength="60" required placeholder="e.g. Biology"></div>
+        <div><label for="assignment-type">Kind</label><select id="assignment-type" name="type"><option value="assignment">Assignment</option><option value="study">Study session</option><option value="exam">Exam</option></select></div>
+      </div>
+      <label for="assignment-due">Due date</label>
+      <input id="assignment-due" name="due" type="date" required>
+      <label for="assignment-notes">Notes <span class="optional">(optional)</span></label>
+      <textarea id="assignment-notes" name="notes" maxlength="600" rows="3" placeholder="Anything you want to remember…"></textarea>
+      <div class="dialog-actions"><button class="button button-quiet close-dialog" type="button">Cancel</button><button class="button button-dark" type="submit">Save assignment</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="class-dialog" class="form-dialog">
+    <form id="class-form">
+      <div class="dialog-heading"><div><p class="eyebrow">MAKE YOUR WEEK YOURS</p><h2>Add a class</h2></div><button class="icon-button close-dialog" type="button" aria-label="Close">×</button></div>
+      <label for="class-subject">Class or study block</label>
+      <input id="class-subject" maxlength="60" required placeholder="e.g. Chemistry">
+      <label for="class-day">Day</label>
+      <select id="class-day" required><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select>
+      <div class="form-row">
+        <div><label for="class-start">Starts</label><input id="class-start" type="time" required value="09:00"></div>
+        <div><label for="class-end">Ends</label><input id="class-end" type="time" required value="10:00"></div>
+      </div>
+      <label for="class-room">Where <span class="optional">(optional)</span></label>
+      <input id="class-room" maxlength="80" placeholder="Room or online">
+      <div class="dialog-actions"><button class="button button-quiet close-dialog" type="button">Cancel</button><button class="button button-dark" type="submit">Add to timetable</button></div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
